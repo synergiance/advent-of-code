@@ -169,42 +169,47 @@ Button processButton(std::string &button) {
 	}
 }
 
-int processButtons(std::vector<Button> buttons) {
+int pressButton(Button button, int val) {
+	int result = 0;
+	switch (button.type) {
+		case Multiply:
+			result = val * button.digit;
+			break;
+		case Divide:
+			result = val / button.digit;
+			break;
+		case Octal:
+			{
+				std::string octalVal = Parser::GetOctalStringFromNum(val);
+				result = stoi(octalVal);
+			}
+			break;
+		case Backspace:
+			result = val / 10;
+			break;
+		case Append:
+			result = val * 10 + button.digit;
+			break;
+		case Replace:
+			std::string valStr = std::to_string(val);
+
+			for (int i = 0; i < valStr.length(); i++) {
+				if (valStr[i] == button.digit + '0')
+					valStr[i] = button.altDigit + '0';
+			}
+
+			result = std::stoi(valStr);
+			break;
+	}
+
+	return result < 10000 ? result : val;
+}
+
+static int processButtons(const std::vector<Button> &buttons) {
 	int val = 0;
 
-	for (auto & button : buttons) {
-		switch (button.type) {
-			case Multiply:
-				val *= button.digit;
-				break;
-			case Divide:
-				val /= button.digit;
-				break;
-			case Octal:
-				{
-					std::string octalVal = Parser::GetOctalStringFromNum(val);
-					val = stoi(octalVal);
-				}
-				break;
-			case Backspace:
-				val /= 10;
-				break;
-			case Append:
-				val *= 10;
-				val += button.digit;
-				break;
-			case Replace:
-				std::string valStr = std::to_string(val);
-
-				for (int i = 0; i < valStr.length(); i++) {
-					if (valStr[i] == button.digit + '0')
-						valStr[i] = button.altDigit + '0';
-				}
-
-				val = std::stoi(valStr);
-				break;
-		}
-	}
+	for (auto & button : buttons)
+		val = pressButton(button, val);
 
 	return val;
 }
