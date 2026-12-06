@@ -15,5 +15,7 @@ namespace Syn {
 		static void TrimAndTokenize(std::string input, std::vector<std::string> &tokens, char delimeter = ' ');
 		static size_t GetNumberLength(const std::string &input, size_t offset = 0);
 		static int GetNumFromStr(const char* str, size_t len = 0x20);
+		static int GetDigitFromChar(char c);
+		static std::string GetOctalStringFromNum(int val);
 	};
 } // Syn

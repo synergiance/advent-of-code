@@ -38,4 +38,25 @@ namespace Syn {
 			if (std::isdigit(str[i]) || str[i] == '-') break;
 		return atoi(str + i);
 	}
+
+	int Parser::GetDigitFromChar(char c) {
+		if (c < '0' || c > '9') return -1;
+		return c - '0';
+	}
+
+	std::string Parser::GetOctalStringFromNum(int val) {
+		if (val == 0)
+			return "0";
+
+		std::string reverseString;
+
+		while (val > 0) {
+			reverseString.push_back(val % 8 + '0');
+			val /= 8;
+		}
+
+		std::ranges::reverse(reverseString);
+
+		return reverseString;
+	}
 } // Syn
