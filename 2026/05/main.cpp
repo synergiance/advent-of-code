@@ -2,9 +2,11 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <queue>
 #include <map>
 
 #include <Parser.h>
+#include <ranges>
 
 using namespace Syn;
 
@@ -21,6 +23,11 @@ struct Button {
 	ButtonType type;
 	int digit;
 	int altDigit;
+};
+
+struct Work {
+	int startingVal;
+	int buttonIdx;
 };
 
 static std::string malformedMsg = "Malformed button data!";
@@ -267,7 +274,50 @@ int main() {
 
 	int numberSum = 0;
 
-	std::cout<<"\nButton press combos:\n";
+	std::cout<<"\nButton press combos (3 or less):\n";
+	for (auto & possibleNumber : possibleNumbers) {
+		numberSum += possibleNumber.first;
+		std::cout<<possibleNumber.first<<": "<<possibleNumber.second<<std::endl;
+	}
+
+	std::cout<<"\nSum of all these: "<<numberSum<<std::endl;
+
+	// Visual separation from P1 to P2
+
+	std::queue<Work> workQueue;
+	for (const auto &possibleNumber: possibleNumbers | std::views::keys) {
+		for (int i = 0; i < buttons.size(); i++) {
+			workQueue.push({
+				possibleNumber,
+				i
+			});
+		}
+	}
+
+	// Recursion might've been a solution to this but they're prone to
+	// stack overflows when you're working with uncapped depth
+	while (!workQueue.empty()) {
+		Work work = workQueue.front();
+		workQueue.pop();
+
+		result = pressButton(buttons[work.buttonIdx], work.startingVal);
+
+		if (possibleNumbers.find(result) != possibleNumbers.end())
+			continue;
+
+		possibleNumbers[result] = possibleNumbers[work.startingVal] + ' ' + buttonStrings[work.buttonIdx];
+
+		for (int i = 0; i < buttons.size(); i++) {
+			workQueue.push({
+				result,
+				i
+			});
+		}
+	}
+
+	numberSum = 0;
+
+	std::cout<<"\nButton press combos (with results 4 digits or shorter):\n";
 	for (auto & possibleNumber : possibleNumbers) {
 		numberSum += possibleNumber.first;
 		std::cout<<possibleNumber.first<<": "<<possibleNumber.second<<std::endl;
