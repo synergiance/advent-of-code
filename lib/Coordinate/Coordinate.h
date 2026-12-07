@@ -33,6 +33,16 @@ namespace Syn {
 		Coordinate operator/(const Coordinate &other) const;
 		Coordinate &operator%=(const Coordinate &other);
 		Coordinate operator%(const Coordinate &other) const;
+		Coordinate &operator+=(const int &other);
+		Coordinate operator+(const int &other) const;
+		Coordinate &operator-=(const int &other);
+		Coordinate operator-(const int &other) const;
+		Coordinate &operator*=(const int &other);
+		Coordinate operator*(const int &other) const;
+		Coordinate &operator/=(const int &other);
+		Coordinate operator/(const int &other) const;
+		Coordinate &operator%=(const int &other);
+		Coordinate operator%(const int &other) const;
 	};
 
 	struct Coordinate3D {

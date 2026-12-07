@@ -121,6 +121,66 @@ namespace Syn {
 		return newCoordinate;
 	}
 
+	Coordinate &Coordinate::operator+=(const int &other) {
+		this->x += other;
+		this->y += other;
+		return *this;
+	}
+
+	Coordinate Coordinate::operator+(const int &other) const {
+		Coordinate newCoordinate = *this;
+		newCoordinate += other;
+		return newCoordinate;
+	}
+
+	Coordinate &Coordinate::operator-=(const int &other) {
+		this->x -= other;
+		this->y -= other;
+		return *this;
+	}
+
+	Coordinate Coordinate::operator-(const int &other) const {
+		Coordinate newCoordinate = *this;
+		newCoordinate -= other;
+		return newCoordinate;
+	}
+
+	Coordinate &Coordinate::operator*=(const int &other) {
+		this->x *= other;
+		this->y *= other;
+		return *this;
+	}
+
+	Coordinate Coordinate::operator*(const int &other) const {
+		Coordinate newCoordinate = *this;
+		newCoordinate *= other;
+		return newCoordinate;
+	}
+
+	Coordinate &Coordinate::operator/=(const int &other) {
+		this->x /= other;
+		this->y /= other;
+		return *this;
+	}
+
+	Coordinate Coordinate::operator/(const int &other) const {
+		Coordinate newCoordinate = *this;
+		newCoordinate /= other;
+		return newCoordinate;
+	}
+
+	Coordinate &Coordinate::operator%=(const int &other) {
+		this->x %= other;
+		this->y %= other;
+		return *this;
+	}
+
+	Coordinate Coordinate::operator%(const int &other) const {
+		Coordinate newCoordinate = *this;
+		newCoordinate %= other;
+		return newCoordinate;
+	}
+
 	Coordinate3D Coordinate3D::Parse(const char *input, size_t len) {
 		Coordinate3D newCoordinate{};
 		int i;

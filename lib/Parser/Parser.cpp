@@ -26,6 +26,18 @@ namespace Syn {
 		Tokenize(input, tokens, delimeter);
 	}
 
+	void Parser::Split(const std::string &input, std::string &left, std::string &right, char delimeter) {
+		int split = input.find(delimeter);
+		if (split == std::string::npos) {
+			left = input;
+			right = "";
+			return;
+		}
+
+		left = input.substr(0, split);
+		right = input.substr(split + 1, std::string::npos);
+	}
+
 	size_t Parser::GetNumberLength(const std::string &input, size_t offset) {
 		for (size_t i = offset; i < input.size(); i++)
 			if (!std::isdigit(input[i])) return i - offset;

@@ -37,7 +37,8 @@ namespace Syn {
 	public:
 		UnboundedGrid();
 
-		T &operator[](Coordinate &location);
+		T &operator[]( Coordinate &location);
+		T &operator[]( Coordinate &&location);
 		[[nodiscard]] Coordinate GetUpperLeft() const;
 		[[nodiscard]] Coordinate GetLowerRight() const;
 
@@ -138,6 +139,12 @@ namespace Syn {
 
 	template<typename T>
 	T &UnboundedGrid<T>::operator[](Coordinate &location) {
+		ExpandBoundary(location);
+		return GetCellInternal(location);
+	}
+
+	template<typename T>
+	T &UnboundedGrid<T>::operator[](Coordinate &&location) {
 		ExpandBoundary(location);
 		return GetCellInternal(location);
 	}
