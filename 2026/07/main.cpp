@@ -17,7 +17,8 @@ namespace {
 		unknown,
 		at,
 		from,
-		between
+		between,
+		twiceAsFar
 	};
 
 	struct Instruction {
@@ -28,6 +29,20 @@ namespace {
 	};
 }
 
+class LocationProcessor {
+public:
+	std::map<std::string, std::vector<Instruction>> locations;
+
+	void AddInstruction(const std::string &location, const Instruction& inst) {
+		if (inst.type == at || locations.find(location) == locations.end()) {
+			locations[location] = {inst};
+			return;
+		}
+
+		locations[location].push_back(inst);
+	}
+};
+
 int main () {
 	std::ifstream iFile("location_instructions.dat");
 
@@ -36,7 +51,7 @@ int main () {
 		return 1;
 	}
 
-	std::map<std::string, Instruction> instructions;
+	std::map<std::string, std::vector<Instruction>> locations;
 	std::vector<std::string> tokens;
 	std::string buf;
 	std::string coordX;
@@ -60,7 +75,8 @@ int main () {
 				stoi(coordX),
 				stoi(coordY)
 			};
-			instructions[tokens[0]] = inst;
+
+			locations[tokens[0]] = {inst};
 		}
 
 		if (tokens[3] == "from") {
@@ -73,20 +89,92 @@ int main () {
 				stoi(coordY)
 			};
 			inst.pointA = tokens[4];
-			instructions[tokens[0]] = inst;
+
+			if (locations.find(tokens[0]) == locations.end())
+				locations[tokens[0]] = {inst};
+			else
+				locations[tokens[0]].push_back(inst);
 		}
 
 		if (tokens[2] == "between") {
 			inst.type = between;
 			inst.pointA = tokens[3];
 			inst.pointB = tokens[5];
-			instructions[tokens[0]] = inst;
+
+			if (locations.find(tokens[0]) == locations.end())
+				locations[tokens[0]] = {inst};
+			else
+				locations[tokens[0]].push_back(inst);
 		}
 	}
 
 	iFile.close();
 
-	std::cout<<"Read "<<instructions.size()<<" instructions\n\n";
+	std::cout<<"Read "<<locations.size()<<" locations\n\n";
+
+	int numLocations = locations.size();
+
+	std::map<std::string, std::vector<Instruction>> additionalLocations;
+
+	for (const auto & location: locations) {
+		for (const auto & inst : location.second) {
+			if (inst.type == at)
+				continue;
+
+			if (inst.type == from) {
+				Instruction newInst = {
+					from,
+					inst.coord * -1,
+					location.first
+				};
+
+				if (additionalLocations.find(inst.pointA) == additionalLocations.end())
+					additionalLocations[inst.pointA] = {newInst};
+				else
+					additionalLocations[inst.pointA].push_back(newInst);
+
+				continue;
+			}
+
+			if (inst.type == between) {
+				Instruction newInstA = {
+					.type = twiceAsFar,
+					.pointA = inst.pointB,
+					.pointB = location.first
+				};
+
+				Instruction newInstB = {
+					.type = twiceAsFar,
+					.pointA = inst.pointA,
+					.pointB = location.first
+				};
+
+				if (additionalLocations.find(inst.pointA) == additionalLocations.end())
+					additionalLocations[inst.pointA] = {newInstA};
+				else
+					additionalLocations[inst.pointA].push_back(newInstA);
+
+				if (additionalLocations.find(inst.pointB) == additionalLocations.end())
+					additionalLocations[inst.pointB] = {newInstB};
+				else
+					additionalLocations[inst.pointB].push_back(newInstB);
+			}
+		}
+	}
+
+	std::cout<<"Found "<<additionalLocations.size()<<" locations to merge in\n\n";
+
+	for (const auto & additionalLocation : additionalLocations) {
+		if (locations.find(additionalLocation.first) == additionalLocations.end())
+			locations[additionalLocation.first] = {};
+
+		for (const auto & inst : additionalLocation.second)
+			locations[additionalLocation.first].push_back(inst);
+	}
+
+	numLocations = locations.size() - numLocations;
+
+	std::cout<<"Found "<<numLocations<<" implied locations, bring the total to "<<locations.size()<<std::endl<<std::endl;
 
 	static std::string shovelStr = "SHOVEL";
 	static std::string xStr = "X";
@@ -105,39 +193,51 @@ int main () {
 		std::string currentLocation = processTreeQueue.front();
 		processTreeQueue.pop();
 
-		Instruction inst = instructions[currentLocation];
+		for (const Instruction& inst : locations[currentLocation]) {
+			std::cout<<currentLocation<<"'s location ";
 
-		std::cout<<currentLocation<<"'s location ";
-
-		if (inst.type == unknown) {
-			std::cout<<"is unknown! We should investigate.\n";
-			unknownLocations.insert(currentLocation);
-			continue;
-		}
-
-		if (inst.type == at) {
-			std::cout<<"is already known: ("<<inst.coord.x<<","<<inst.coord.y<<")\n";
-			continue;
-		}
-
-		if (inst.type == from) {
-			std::cout<<"is at an offset of ("<<inst.coord.x<<","<<inst.coord.y<<") from "<<inst.pointA<<std::endl;
-
-			if (trackedLocations.count(inst.pointA) == 0) {
-				processTreeQueue.push(inst.pointA);
-				trackedLocations.insert(inst.pointA);
-			}
-		} else if (inst.type == between) {
-			std::cout<<"lays halfway between locations "<<inst.pointA<<" and "<<inst.pointB<<std::endl;
-
-			if (trackedLocations.count(inst.pointA) == 0) {
-				processTreeQueue.push(inst.pointA);
-				trackedLocations.insert(inst.pointA);
+			if (inst.type == unknown) {
+				std::cout<<"is unknown! We should investigate.\n";
+				unknownLocations.insert(currentLocation);
+				continue;
 			}
 
-			if (trackedLocations.count(inst.pointB) == 0) {
-				processTreeQueue.push(inst.pointB);
-				trackedLocations.insert(inst.pointB);
+			if (inst.type == at) {
+				std::cout<<"is already known: ("<<inst.coord.x<<","<<inst.coord.y<<")\n";
+				continue;
+			}
+
+			if (inst.type == from) {
+				std::cout<<"is at an offset of ("<<inst.coord.x<<","<<inst.coord.y<<") from "<<inst.pointA<<std::endl;
+
+				if (trackedLocations.count(inst.pointA) == 0) {
+					processTreeQueue.push(inst.pointA);
+					trackedLocations.insert(inst.pointA);
+				}
+			} else if (inst.type == between) {
+				std::cout<<"lays halfway between locations "<<inst.pointA<<" and "<<inst.pointB<<std::endl;
+
+				if (trackedLocations.count(inst.pointA) == 0) {
+					processTreeQueue.push(inst.pointA);
+					trackedLocations.insert(inst.pointA);
+				}
+
+				if (trackedLocations.count(inst.pointB) == 0) {
+					processTreeQueue.push(inst.pointB);
+					trackedLocations.insert(inst.pointB);
+				}
+			} else if (inst.type == twiceAsFar) {
+				std::cout<<"lays twice as far from location "<<inst.pointA<<" as "<<inst.pointB<<std::endl;
+
+				if (trackedLocations.count(inst.pointA) == 0) {
+					processTreeQueue.push(inst.pointA);
+					trackedLocations.insert(inst.pointA);
+				}
+
+				if (trackedLocations.count(inst.pointB) == 0) {
+					processTreeQueue.push(inst.pointB);
+					trackedLocations.insert(inst.pointB);
+				}
 			}
 		}
 
@@ -150,28 +250,65 @@ int main () {
 		std::string currentLocation = processTreeStack.top();
 		processTreeStack.pop();
 
-		Instruction inst = instructions[currentLocation];
+		for (const Instruction& inst : locations[currentLocation]) {
+			if (inst.type == at) {
+				std::cout<<currentLocation<<"'s location is already calculated at "<<inst.coord.x<<","<<inst.coord.y<<std::endl;
+				break;
+			}
 
-		if (inst.type == at) {
-			std::cout<<"What's this doing here? ("<<currentLocation<<") This should be impossible.\n";
-			continue;
+			if (locations.find(inst.pointA) == locations.end() || locations[inst.pointA][0].type != at)
+				continue;
+
+			if (inst.type == from) {
+				Coordinate otherCoord = locations[inst.pointA][0].coord;
+				Coordinate newCoord = otherCoord + inst.coord;
+
+				std::cout<<currentLocation<<"'s location of "<<newCoord.x<<","<<newCoord.y<<" is now known";
+				std::cout<<" ("<<otherCoord.x<<","<<otherCoord.y<<" + "<<inst.coord.x<<","<<inst.coord.y<<")\n";
+
+				locations[currentLocation][0].coord = newCoord;
+				locations[currentLocation][0].type = at;
+
+				break;
+			}
+
+			if (inst.type == between) {
+				if (locations.find(inst.pointB) == locations.end() || locations[inst.pointB][0].type != at)
+					continue;
+
+				Coordinate positionA = locations[inst.pointA][0].coord;
+				Coordinate positionB = locations[inst.pointB][0].coord;
+				Coordinate newCoord = (positionA + positionB) / 2;
+
+				std::cout<<currentLocation<<"'s location of "<<newCoord.x<<","<<newCoord.y<<" is now known";
+				std::cout<<" (("<<positionA.x<<","<<positionA.y<<" + "<<positionB.x<<","<<positionB.y<<") / 2)\n";
+
+				locations[currentLocation][0].coord = newCoord;
+				locations[currentLocation][0].type = at;
+
+				break;
+			}
+
+			if (inst.type == twiceAsFar) {
+				if (locations.find(inst.pointB) == locations.end() || locations[inst.pointB][0].type != at)
+					continue;
+
+				Coordinate positionA = locations[inst.pointA][0].coord;
+				Coordinate positionB = locations[inst.pointB][0].coord;
+				Coordinate newCoord = positionB + positionB - positionA; // Simple extrapolation
+
+				std::cout<<currentLocation<<"'s location of "<<newCoord.x<<","<<newCoord.y<<" is now known";
+				std::cout<<" ("<<positionB.x<<","<<positionB.y<<" * 2 - "<<positionA.x<<","<<positionA.y<<")\n";
+
+				locations[currentLocation][0].coord = newCoord;
+				locations[currentLocation][0].type = at;
+
+				break;
+			}
 		}
 
-		if (inst.type == from) {
-			Coordinate otherCoord = instructions[inst.pointA].coord;
-			Coordinate newCoord = otherCoord + inst.coord;
-			std::cout<<currentLocation<<"'s location of "<<newCoord.x<<","<<newCoord.y<<" is now known";
-			std::cout<<" ("<<otherCoord.x<<","<<otherCoord.y<<" + "<<inst.coord.x<<","<<inst.coord.y<<")\n";
-			instructions[currentLocation].coord = newCoord;
-		    instructions[currentLocation].type = at;
-		} else if (inst.type == between) {
-			Coordinate positionA = instructions[inst.pointA].coord;
-			Coordinate positionB = instructions[inst.pointB].coord;
-			Coordinate newCoord = (positionA + positionB) / 2;
-			std::cout<<currentLocation<<"'s location of "<<newCoord.x<<","<<newCoord.y<<" is now known";
-			std::cout<<" (("<<positionA.x<<","<<positionA.y<<" + "<<positionB.x<<","<<positionB.y<<") / 2)\n";
-			instructions[currentLocation].coord = newCoord;
-			instructions[currentLocation].type = at;
+		if (locations[currentLocation][0].type != at) {
+			std::cout<<currentLocation<<"'s location could not be determined!\n";
 		}
 	}
 
