@@ -6,6 +6,8 @@
 
 namespace Syn {
 	void Parser::Tokenize(const std::string &input, std::vector<std::string> &tokens, char delimiter) {
+		tokens.clear();
+
 		for (size_t i = 0; i < input.length(); i++) {
 			size_t substrBegin = i;
 			i = input.find(delimiter, substrBegin);
