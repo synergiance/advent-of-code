@@ -204,7 +204,7 @@ int main () {
 
 			if (inst.type == at) {
 				std::cout<<"is already known: ("<<inst.coord.x<<","<<inst.coord.y<<")\n";
-				continue;
+				break;
 			}
 
 			if (inst.type == from) {
