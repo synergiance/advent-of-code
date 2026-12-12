@@ -53,28 +53,13 @@ int main() {
 
 	long long n = 0;
 	while (extendedSeed.size() < passStart + passLen) {
-		//size_t previousSize = extendedSeed.size();
-
 		for (long long i = n * 2; i >= n; i--)
 			extendedSeed.push_back(extendedSeed[i]);
-
-		/*
-		std::string printedString = extendedSeed;
-		printedString.append("\x1b[0m");
-		printedString.insert(previousSize, "\x1b[31m");
-		printedString.insert(n * 2 + 1, "\x1b[0m");
-		printedString.insert(n, "\x1b[34m");
-
-		std::cout<<printedString<<std::endl;
-		*/
 
 		n++;
 	}
 
 	std::string password = extendedSeed.substr(passStart - 1, passLen);
-	extendedSeed.insert(passStart + passLen - 1, "\x1b[0m");
-	extendedSeed.insert(passStart - 1, "\x1b[31m");
 
-	std::cout<<std::endl<<extendedSeed<<std::endl;
 	std::cout<<"Password: "<<password<<std::endl;
 }
