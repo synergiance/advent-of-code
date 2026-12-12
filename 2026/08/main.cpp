@@ -8,6 +8,8 @@
 
 using namespace Syn;
 
+const static long long AddConst = 100000000000000;
+
 int main() {
 	std::ifstream iFile("seed_parameters.dat");
 
@@ -27,16 +29,20 @@ int main() {
 	Reader::getline(iFile, buf);
 	Parser::Tokenize(buf, tokens, ' ');
 
-	int passStart = std::stoi(tokens[2]);
+	long long passStart = std::stoi(tokens[2]);
 
 	Reader::getline(iFile, buf);
 	Parser::Tokenize(buf, tokens, ' ');
 
-	int passLen = std::stoi(tokens[2]);
+	long long passLen = std::stoi(tokens[2]);
 
 	iFile.close();
 
 	std::cout<<"Seed: "<<seed<<"\nPassword Start: "<<passStart<<"\nPassword Length: "<<passLen<<std::endl;
+
+	passStart += AddConst;
+
+	std::cout<<"Actual Password Start: "<<passStart<<std::endl;
 
 	if (seed.empty()) {
 		std::cerr<<"Seed should not be empty!\n";
@@ -45,13 +51,14 @@ int main() {
 
 	std::string extendedSeed = seed;
 
-	int n = 0;
+	long long n = 0;
 	while (extendedSeed.size() < passStart + passLen) {
-		size_t previousSize = extendedSeed.size();
+		//size_t previousSize = extendedSeed.size();
 
-		for (int i = n * 2; i >= n; i--)
+		for (long long i = n * 2; i >= n; i--)
 			extendedSeed.push_back(extendedSeed[i]);
 
+		/*
 		std::string printedString = extendedSeed;
 		printedString.append("\x1b[0m");
 		printedString.insert(previousSize, "\x1b[31m");
@@ -59,6 +66,7 @@ int main() {
 		printedString.insert(n, "\x1b[34m");
 
 		std::cout<<printedString<<std::endl;
+		*/
 
 		n++;
 	}
