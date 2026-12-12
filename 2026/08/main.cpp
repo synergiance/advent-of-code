@@ -49,17 +49,37 @@ int main() {
 		return -1;
 	}
 
-	std::string extendedSeed = seed;
+	std::vector<long long> passMap;
+
+	long long trackedSize = seed.length();
 
 	long long n = 0;
-	while (extendedSeed.size() < passStart + passLen) {
-		for (long long i = n * 2; i >= n; i--)
-			extendedSeed.push_back(extendedSeed[i]);
+	while (trackedSize < passStart + passLen) {
+		passMap.push_back(trackedSize);
+
+		trackedSize += n + 1;
 
 		n++;
 	}
 
-	std::string password = extendedSeed.substr(passStart - 1, passLen);
+	std::cout<<"Iterations of seed lengthening: "<<n-1<<std::endl;
+	std::cout<<"Lengthened seed: "<<trackedSize<<std::endl;
+
+	std::string password;
+
+	for (long long i = 0; i < passLen; i++) {
+		long long pos = i + passStart - 1;
+
+		for (long long j = passMap.size() - 1; j >= 0; j--) {
+			if (pos < passMap[j])
+				continue;
+
+			pos -= passMap[j];
+			pos = j * 2 - pos;
+		}
+
+		password.push_back(seed[pos]);
+	}
 
 	std::cout<<"Password: "<<password<<std::endl;
 }
